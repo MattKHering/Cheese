@@ -1,2 +1,19 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cheese • Chess Trainer</title><link rel="stylesheet" href="style.css"><header><div><strong><svg viewBox="0 0 42 38" width="40"><path fill="#ffca43" d="M2 16L26 3Q37 6 40 16Z"/><path fill="#ffc33c" d="M2 18H40V22a5 5 0 0 0 0 10v3H2V32a4 4 0 0 0 0-8Z"/><g fill="#bd7916"><ellipse cx="25" cy="11" rx="4" ry="2"/><circle cx="14" cy="28" r="4"/><circle cx="27" cy="23" r="2.7"/></g></svg>Cheese</strong><nav id="nav"></nav><aside id="tools"></aside></div></header>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Cheese • Chess Trainer</title><link rel="stylesheet" href="style.css">
+<style>
+@media (any-pointer: coarse) {
+  html, body, dialog, .moves, .scroll, button, select { touch-action: pan-x pan-y; }
+  select { font-size: 16px; }
+}
+</style>
+<script>
+  // Safari can ignore viewport scale limits. Keep single-touch scroll and drag intact.
+  if (navigator.maxTouchPoints > 0) {
+    const options = { passive: false, capture: true };
+    document.addEventListener('gesturestart', event => event.preventDefault(), options);
+    document.addEventListener('touchmove', event => {
+      if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+    }, options);
+  }
+</script>
+<header><div><strong><svg viewBox="0 0 42 38" width="40"><path fill="#ffca43" d="M2 16L26 3Q37 6 40 16Z"/><path fill="#ffc33c" d="M2 18H40V22a5 5 0 0 0 0 10v3H2V32a4 4 0 0 0 0-8Z"/><g fill="#bd7916"><ellipse cx="25" cy="11" rx="4" ry="2"/><circle cx="14" cy="28" r="4"/><circle cx="27" cy="23" r="2.7"/></g></svg>Cheese</strong><nav id="nav"></nav><aside id="tools"></aside></div></header>
 <main><section><div id="top" class="player"></div><div id="wrap"><div id="board"></div><div id="bar"></div></div><div id="bottom" class="player"></div></section><article></article></main><dialog></dialog><script src="lucide.min.js"></script><script type="module" src="app.js"></script></html>
