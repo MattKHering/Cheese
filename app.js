@@ -177,13 +177,10 @@ document.onclick=async e=>{
  if(a.startsWith('jump'))jump(+a.slice(4))
  if(a=='start'){
    begin()
-   if(matchMedia('(max-width: 960px), (pointer: coarse)').matches){
-     requestAnimationFrame(()=>{
-       const section=board.closest('section')
-       const target=section.offsetHeight<=window.innerHeight?section:board
-       target.scrollIntoView({block:'center',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
-     })
-   }
+   // Reset after the setup panel is replaced, even during mobile momentum scrolling.
+   const scrollToTop=()=>window.scrollTo(0,0)
+   scrollToTop()
+   requestAnimationFrame(scrollToTop)
  }
  if(a=='home'&&mode=='live')jump(moves().length)
  if(a=='new'||a=='home'&&mode=='review'){if(mode=='live'&&moves().length)modal('Leave this game?','<p>Your unfinished game will be discarded.</p>'+btn('reset','Discard game','','primary'));else a='reset'}
