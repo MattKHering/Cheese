@@ -43,13 +43,13 @@ function players(){
 }
 function clocks(){if(!tc)return;for(const c of ['w','b']){let n=Math.ceil(Math.max(0,(g?(at()?.time?.[c]??tc):tc)-(isLive()&&game.turn()==c?(Date.now()-start)/1000+elapsed:0)));$('#t'+c).textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0')}}
 function header(){
- $('#nav').innerHTML=btn('home','Play','swords',mode!='review'?'on':'')+btn('history','History','history',mode=='review'?'on':'')+btn('stats','Stats','chart-no-axes-column')
+ $('#nav').innerHTML=btn('home','Play','swords',mode!='review'?'on':'')+btn('pocket','Pocket','puzzle')+btn('history','History','history',mode=='review'?'on':'')+btn('stats','Stats','chart-no-axes-column')
  $('#tools').innerHTML=btn('Sound','',prefs.sound?'volume-2':'volume-x')+btn('Settings','','settings')
  board.style.setProperty('--dark',['#73917b','#788fa9','#af805f'][prefs.theme])
 }
 function setup(){
  let i=level-1
- panel.innerHTML='<h2>'+icon('bot')+'Play vs Bot</h2><div class="hero"><b>'+names[i]+'</b><span>Rating · '+ratings[i]+'</span><small>'+strength[i]+'</small></div><div>'+row('<label for="level">Difficulty</label>','<b class="accent">Level '+level+'</b>')+'<input id="level" type="range" min="1" max="7" value="'+level+'">'+row('<small>Easy</small>','<small>Master</small>')+'</div><div><label>Play as</label>'+group(['White','Random','Black'].map((t,k)=>btn('side'+('wrb'[k]),'<span class="disc '+t.toLowerCase()+'"></span>'+t,'',side=='wrb'[k]?'on':'')).join(''))+'</div><div><label for="time">Time control</label><div class="select">'+icon('clock-3')+'<select id="time">'+times.map(t=>'<option value="'+t+'" '+(tc==t?'selected':'')+'>'+(t?t/60+' min':'Unlimited')+'</option>').join('')+'</select>'+icon('chevron-down')+'</div></div>'+btn('start','Start Game','play','primary')
+ panel.innerHTML='<h2>'+icon('bot')+'Play vs Bot</h2><div class="hero"><b>'+names[i]+'</b><span>Rating · '+ratings[i]+'</span><small>'+strength[i]+'</small></div><div>'+row('<label for="level">Difficulty</label>','<b class="accent">Level '+level+'</b>')+'<input id="level" type="range" min="1" max="7" value="'+level+'">'+row('<small>Easy</small>','<small>Master</small>')+'</div><div><label>Play as</label>'+group(['White','Random','Black'].map((t,k)=>btn('side'+('wrb'[k]),'<span class="disc '+t.toLowerCase()+'"></span>'+t,'',side=='wrb'[k]?'on':'')).join(''))+'</div><div><label for="time">Time control</label><div class="select">'+icon('clock-3')+'<select id="time">'+times.map(t=>'<option value="'+t+'" '+(tc==t?'selected':'')+'>'+(t?t/60+' min':'Unlimited')+'</option>').join('')+'</select>'+icon('chevron-down')+'</div></div>'+btn('start','Start Game','play','primary')+btn('pocket','Pocket Chess · Checkmate puzzles','puzzle')
  $('#level').oninput=e=>{level=+e.target.value;let j=level-1;$('.hero b').textContent=names[j];$('.hero span').textContent='Rating · '+ratings[j];$('.hero small').textContent=strength[j];$('.accent').textContent='Level '+level;players();icons()}
  $('#time').onchange=e=>{tc=+e.target.value;players();icons()}
 }
@@ -170,6 +170,7 @@ function download(){
 }
 document.onclick=async e=>{
  let a=e.target.closest('button')?.dataset.a;if(!a)return
+ if(a=='pocket')return location.assign('pocket.html')
  dlg.close()
  if(a.startsWith('side')){side=a.at(-1);flip=side=='b';render()}
  if(a.startsWith('theme')){prefs.theme=+a.at(-1);save('cheese-options',prefs);render();settings()}
