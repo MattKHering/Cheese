@@ -23,7 +23,7 @@ function chime(freq,delay=0){
  }catch{}
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let game,solve,s,limit,history,selected,tip,usedHint,finished,busy,drag,last
+let game,solve,s,limit,history,selected,tip,usedHint,finished,busy,drag,last,reply
 const remaining=()=>limit-history.length
 const say=msg=>$('#coach').textContent=msg
 const intro=()=>data.at===0?'Play White. Tap the rook, then a dot. Check the king where its own pawns trap it.':
@@ -33,7 +33,7 @@ const intro=()=>data.at===0?'Play White. Tap the rook, then a dot. Check the kin
 function start(i){
  data.at=i;save()
  game=board(levels[i]);solve=solver(game);s=game.initial
- history=[];selected=tip=last=-1;usedHint=finished=busy=false;drag=null
+ history=[];selected=tip=last=-1;usedHint=finished=busy=false;drag=reply=null
  limit=1+Math.floor(i/24)
  document.body.dataset.stage=limit
  tiles.style.setProperty('--w',game.w);tiles.style.setProperty('--h',game.h)
@@ -42,7 +42,14 @@ function start(i){
 }
 function draw(){
  $('#level').textContent='Level '+(data.at+1)
- $('h1').textContent=finished==='win'?'Checkmate!':finished?'Try again':history.length?remaining()+' move'+(remaining()===1?'':'s')+' left':'Mate in '+limit
+ tiles.setAttribute('aria-busy',String(busy))
+ $('#replay').hidden=!reply
+ $('#replay').disabled=$('#again').disabled=busy
+ if(reply){
+   $('#replay span').textContent=reply.label
+   $('#replay').setAttribute('aria-label','Replay '+reply.label)
+ }
+ $('h1').textContent=busy&&reply?'Black moves':busy&&!remaining()?'Last move':finished==='win'?'Checkmate!':finished?'Try again':history.length?remaining()+' move'+(remaining()===1?'':'s')+' left':'Mate in '+limit
  $('#steps').innerHTML=Array.from({length:limit},(_,i)=>'<b class="'+(i<remaining()?'left':'')+'"></b>').join('')
  $('#score span').textContent=Object.keys(data.results).length
  $('#hint').hidden=!!finished
@@ -58,7 +65,10 @@ function draw(){
    if(p==='#')return '<span></span>'
    const cls=['tile']
    if((i%game.w+Math.floor(i/game.w))%2)cls.push('dark')
-   if(last===i)cls.push('last')
+   if(reply&&s===reply.move.next){
+     if(i===reply.move.i)cls.push('depart')
+     if(i===reply.move.j)cls.push('arrive')
+   }else if(last===i)cls.push('last')
    if(i===selected)cls.push('selected')
    if(legal.includes(i))cls.push(p==='.'?'dot':'dot capture')
    if(i===tip)cls.push('tip')
@@ -83,19 +93,60 @@ function explain(){
  }
  return check+' checks the king and covers every escape. Black cannot block or capture it.'
 }
-async function animateMove(m){
- const el=tiles.children[m.i].firstElementChild
- if(!reduced.matches&&el){
-   const from=tiles.children[m.i].getBoundingClientRect(),to=tiles.children[m.j].getBoundingClientRect()
-   el.style.zIndex=4
-   await el.animate([{}, {transform:'translate('+(to.x-from.x)+'px,'+(to.y-from.y)+'px)'}],{duration:165,easing:'ease-out'}).finished.catch(()=>{})
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function animateMove(m,black=false,drop=null){
+ const from=tiles.children[m.i],to=tiles.children[m.j]
+ const el=from.firstElementChild,victim=to.firstElementChild
+ const dx=to.offsetLeft-from.offsetLeft,dy=to.offsetTop-from.offsetTop
+ const duration=black?510:drop?130:260
+ if(black){
+   from.classList.add('depart')
+   await wait(reduced.matches?170:310)
+   to.classList.add('arrive')
  }
- s=m.next;last=m.j;draw()
+ from.classList.add('moving')
+ if(!reduced.matches){
+   const x=drop?.x??0,y=drop?.y??0
+   const lift=drop?0:from.offsetHeight*(s[m.i].toLowerCase()==='n' ? .38 : .13)
+   const at=(x,y,k)=>'translate('+x+'px,'+y+'px) scale('+k+')'
+   const frames=[at(x,y,1),at((dx+x)/2,(dy+y)/2-lift,1.09),at(dx,dy,1)]
+   const opts={duration,easing:'cubic-bezier(.35,.04,.55,1)',fill:'forwards'}
+   if(victim)victim.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.55)'}],
+     {...opts,delay:duration*.55,duration:duration*.45})
+   await el.animate({transform:frames},opts).finished.catch(()=>{})
+ }
+ chime(victim?200:black?295:470)
+ s=m.next;last=m.j
 }
-async function play(m){
- busy=true;history.push({s,last});selected=tip=-1
- chime(s[m.j]==='.'?470:330)
- await animateMove(m)
+function describe(m){
+ const capture=white(s[m.j])?' takes your '+type(s[m.j]):''
+ const promotion=m.next[m.j]!==s[m.i]?' and promotes to a '+type(m.next[m.j]):''
+ return {before:s,move:m,label:'Black '+type(s[m.i])+'  '+game.name(m.i)+(capture?' × ':' → ')+game.name(m.j),
+   detail:'Black’s '+type(s[m.i])+(capture?capture+' on ':' moves to ')+game.name(m.j)+promotion+'.'}
+}
+async function showReply(){
+ say(reply.detail)
+ draw()
+ await animateMove(reply.move,true)
+ draw()
+ if(!reduced.matches){
+   const target=tiles.children[last]
+   target.animate([{outline:'4px solid #fff6cf',outlineOffset:'-4px'},{outline:'0px solid transparent',outlineOffset:'6px'}],{duration:440})
+ }
+ await wait(180)
+}
+$('#replay').onclick=async()=>{
+ if(busy||!reply)return
+ const message=$('#coach').textContent
+ busy=true;selected=tip=-1;drag=null
+ s=reply.before;last=reply.move.i
+ await showReply()
+ busy=false;draw();say(message)
+}
+async function play(m,drop){
+ busy=true;history.push({s,last,reply});selected=tip=-1;reply=null
+ draw()
+ await animateMove(m,false,drop)
  const r=solve.defense(s,remaining()+1)
  if(!r&&game.guards(s).length){
    finished='win';say(explain())
@@ -105,31 +156,26 @@ async function play(m){
  }else if(!r){
    finished='loss';say('Stalemate. Black has no legal move, but the king is not in check. Undo and give check instead.')
  }else{
-   const response=s[r.i]==='k'?(white(s[r.j])?'The king can capture your '+type(s[r.j]):'The king can escape'):'The '+type(s[r.i])+(white(s[r.j])?' can capture':' can move')
-   if(!remaining()){
-     finished='loss';tip=r.j
-     say((game.guards(s).length?response+' on '+game.name(r.j)+'.':'That move leaves the king out of check.')+' Undo and try another finish.')
+   const checked=game.guards(s).length>0
+   reply=describe(r)
+   await showReply()
+   if(!remaining()||!solve.wins(s,remaining())){
+     finished='loss'
+     say(!remaining()&&!checked?'Your last move didn’t give check. Undo and try another finish.':reply.detail+' Undo and try a different move.')
      chime(185)
-   }else{
-     say('Black to move…')
-     await new Promise(resolve=>setTimeout(resolve,290))
-     chime(280);await animateMove(r)
-     if(!solve.wins(s,remaining())){
-       finished='loss';say(response+' on '+game.name(r.j)+'. You can no longer force mate in time. Undo and try again.')
-     }else say('Black moved the '+type(s[r.j])+' to '+game.name(r.j)+'. '+(remaining()===1?'Find the final check.':'Keep looking for forcing moves.'))
-   }
+   }else say(reply.detail+' '+(remaining()===1?'Find the final check.':'Look for a forcing move.'))
  }
  busy=false;draw()
 }
-function choose(i){
+function choose(i,drop){
  if(busy||finished||i<0)return
  const m=game.moves(s,true).find(m=>m.i===selected&&m.j===i)
- if(m)return play(m)
+ if(m)return play(m,drop)
  selected=white(s[i])&&selected!==i?i:-1;tip=-1;draw()
 }
 const indexOf=el=>Number(el?.closest('[data-i]')?.dataset.i??-1)
 tiles.onpointerdown=e=>{
- if(busy||finished||!e.isPrimary||e.button!==0)return
+ if(drag||busy||finished||!e.isPrimary||e.button!==0)return
  const i=indexOf(e.target)
  if(i<0)return
  tiles.setPointerCapture(e.pointerId)
@@ -149,11 +195,12 @@ tiles.onpointermove=e=>{
 tiles.onpointerup=e=>{
  if(!drag||drag.id!==e.pointerId)return
  const i=indexOf(document.elementFromPoint(e.clientX,e.clientY))
- const moved=drag.moved;drag=null
- if(moved)draw()
- choose(i)
+ const drop=drag.moved?{x:e.clientX-drag.x,y:e.clientY-drag.y}:null
+ drag=null
+ if(drop&&i<0){selected=-1;draw();return}
+ choose(i,drop)
 }
-tiles.onpointercancel=()=>{drag=null;draw()}
+tiles.onpointercancel=()=>{if(drag&&!busy){drag=null;draw()}}
 tiles.onclick=e=>{if(e.detail===0)choose(indexOf(e.target))}
 $('#hint').onclick=()=>{
  const m=solve.options(s,remaining())[0]
@@ -165,7 +212,7 @@ $('#hint').onclick=()=>{
  draw()
 }
 $('#undo').onclick=()=>{
- const old=history.pop();s=old.s;last=old.last;finished=false;selected=tip=-1
+ const old=history.pop();s=old.s;last=old.last;reply=old.reply;finished=false;selected=tip=-1
  say(history.length?'Try a different continuation.':intro());draw()
 }
 $('#again').onclick=()=>start(data.at)

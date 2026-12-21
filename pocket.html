@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Pocket Chess • Cheese</title>
-<link rel="stylesheet" href="pocket.css">
+<link rel="stylesheet" href="pocket.css?v=motion2">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <linearGradient id="ivory">
@@ -22,6 +22,7 @@
   </header>
   <section><div id="tiles" aria-label="Puzzle board"></div></section>
   <footer>
+    <div class="reply"><button id="replay" hidden><i data-lucide="rotate-ccw"></i><span></span></button></div>
     <p id="coach" role="status"></p>
     <div id="controls">
       <button id="hint"><i data-lucide="lightbulb"></i>Hint</button>
@@ -40,5 +41,5 @@
   <div class="row"><a href="./">Back to Cheese</a><button id="sound"></button></div>
 </dialog>
 <script src="lucide.min.js"></script>
-<script type="module" src="pocket.js"></script>
+<script type="module" src="pocket.js?v=motion2"></script>
 </html>

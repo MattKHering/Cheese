@@ -63,3 +63,24 @@ summary{cursor:pointer}
 .tile svg[fill="#303236"]{fill:url(#ebony)}
 .tile svg{stroke-width:1.55}
 .tile.tip:before{content:attr(data-square);position:absolute;top:0;left:0;z-index:3;font-size:12px;line-height:1.5;padding:0 4px;border-radius:0 0 5px 0;background:#176951;color:white}
+.reply{height:36px;display:grid;place-items:center}
+#replay{font-size:14px;border-radius:24px;background:#0a1e2b58;padding:7px 15px;gap:9px;box-shadow:inset 0 0 0 1px #ffffff30}
+#replay svg{width:16px;height:16px}
+#replay:disabled{opacity:1}
+.tile{overflow:visible}
+.tile.depart{background:#f7d983;box-shadow:inset 0 0 0 3px #b98031}
+.tile.arrive{background:#ffca5e;box-shadow:inset 0 0 0 3px #bc7727}
+.tile.depart:before,.tile.arrive:before{content:attr(data-square);position:absolute;top:0;left:0;font-size:clamp(10px,calc(var(--s)*.16),14px);line-height:1.4;background:#653d16;color:white;padding:0 3px;border-radius:0 0 5px 0;z-index:2}
+.tile.moving{z-index:8;pointer-events:none}
+.tile.moving svg{transition:none;will-change:transform}
+.tile.moving:before{z-index:0}
+#tiles[aria-busy=true]{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .fallen svg{animation:topple .52s ease-in-out both}
+ @keyframes topple{0%{transform:rotate(0)}25%{transform:rotate(-10deg)}72%{transform:rotate(80deg)}100%{transform:rotate(70deg)}}
+ .dot:after{animation:showDot .14s ease-out}
+ @keyframes showDot{from{scale:.3;opacity:.2}}
+ #steps b{transition:width .25s,background .25s}
+}
+@media(max-height:520px){.reply{height:28px}#replay{padding:4px 12px;font-size:12px}}
+@media(max-width:380px){h1{font-size:min(8vw,5dvh)}}
